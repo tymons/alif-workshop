@@ -27,7 +27,6 @@
 #include "utils/board/display/disp.h"
 #include "utils/ei_porting.hpp"
 
-#include "features.hpp"
 #include "image.hpp"
 
 #define USE_NPU 1
@@ -120,7 +119,7 @@ int main(void)
             if (res == 0) {
                 printf("Predictions (DSP: %ld us., Classification: %ld us.: \r\n", (int32_t)result.timing.dsp_us, (int32_t)result.timing.classification_us);
                 printf("Object detection bounding boxes:\r\n");
-                
+
                 for (uint32_t i = 0; i < result.bounding_boxes_count; i++) {
                     ei_impulse_result_bounding_box_t bb = result.bounding_boxes[i];
                     if (bb.value == 0) {

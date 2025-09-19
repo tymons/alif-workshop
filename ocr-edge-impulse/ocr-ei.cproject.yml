@@ -31,6 +31,13 @@ project:
   layers:
     - layer: ../device/ensemble/alif-ensemble.clayer.yml
   
+  packs:
+    - pack: ARM::CMSIS-NN@4.0.0
+    - pack: ARM::CMSIS-DSP@1.15.0
+    
+    - pack: EdgeImpulse::EI-SDK@1.74.17
+    - pack: EdgeImpulse::licence-plate-ocr@12.0.0
+
   components:
     - component: ARM::CMSIS:DSP&Source
     - component: ARM::CMSIS:NN Lib

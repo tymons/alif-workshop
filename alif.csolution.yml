@@ -51,4 +51,5 @@ solution:
     - _UNICODE
 
   projects:
-    - project: ./ocr/ocr.cproject.yml
+    - project: ./ocr-edge-impulse/ocr-ei.cproject.yml
+    - project: ./ocr-tflm/ocr-tflm.cproject.yml

@@ -21,15 +21,13 @@
 #include "ei_run_classifier.h"
 #include "edge-impulse-sdk/porting/ei_classifier_porting.h"
 
-#include "utils/board/helper_init.h"
-#include "utils/board/camera/camera.h"
-#include "utils/board/display/image.h"
-#include "utils/board/display/disp.h"
+#include "helper_init.h"
+#include "camera/camera.h"
+#include "display/image.h"
+#include "display/disp.h"
 #include "utils/ei_porting.hpp"
 
 #include "image.hpp"
-
-#define USE_NPU 1
 
 #define CUTOUT_COLS                 EI_CLASSIFIER_INPUT_WIDTH
 #define CUTOUT_ROWS                 EI_CLASSIFIER_INPUT_HEIGHT

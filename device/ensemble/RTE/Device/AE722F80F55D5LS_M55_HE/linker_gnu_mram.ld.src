@@ -60,18 +60,48 @@ SECTIONS
   {
     KEEP(*(.vectors))
 
-    *startup*(.text .rodata*)
-    *system*(.text .rodata*)
-    *sys_*(.text .rodata*)
-    *pm*(.text .rodata*)
-    *tgu*(.text .rodata*)
-    *mpu*(.text .rodata*)
-    *sau_tcm_ns_setup*(.text .rodata*)
+    *startup*(.text* .rodata*)
+    *system*(.text* .rodata*)
+    *sys_*(.text* .rodata*)
+    *pm*(.text* .rodata*)
+    *tgu*(.text* .rodata*)
+    *mpu*(.text* .rodata*)
+    *sau_tcm_ns_setup*(.text* .rodata*)
 
-    *lv_*(.text .rodata*)
+    *lv_*(.text* .rodata*)
 
     . = ALIGN(16);
   } > MRAM
+
+  /* All generic .text goes to MRAM (XIP) */
+  .text.mram : ALIGN(8)
+  {
+    *(.text .text.*)
+  } > MRAM
+
+  /* Keep ARM exception tables next to .text to avoid PREL31 overflow */
+  .ARM.extab : ALIGN(8)
+  {
+    *(.ARM.extab* .gnu.linkonce.armextab.*)
+  } > MRAM
+
+  __exidx_start = .;
+  .ARM.exidx : ALIGN(8)
+  {
+    *(.ARM.exidx* .gnu.linkonce.armexidx.*)
+  } > MRAM
+  __exidx_end = .;
+
+  /* --- Ensure Labels.cpp pointers are in LOADED regions --- */
+  .labels_ro : ALIGN(8)
+  {
+    KEEP(*[Ll]abels*.*(.rodata* .labels* labels*))
+  } > MRAM
+
+  .labels_data : ALIGN(8)
+  {
+    KEEP(*[Ll]abels*.*(.data*))
+  } > SRAM0 AT > MRAM
 
   .copy.table : ALIGN(4)
   {
@@ -97,9 +127,14 @@ SECTIONS
     . = ALIGN(16);
   } > MRAM
 
+  .vectors.itcm (NOLOAD) : ALIGN(2048)
+  {
+    *(.bss.noinit.ram_vectors)
+  } > ITCM
+
   .code.at_itcm : ALIGN(8)
   {
-    *(.text*)
+    *(.itcm*)                             /* Object targeting ITCM */
     . = ALIGN(16);
   } > ITCM AT > MRAM
 
@@ -108,6 +143,7 @@ SECTIONS
     *(vtable)
     *(.data)
     *(.data*)
+    *(.dtcm*)                             /* Objects targeting DTCM */
     *arm_common_tables*(.data* .rodata*)
 
     KEEP(*(.jcr*))
@@ -123,11 +159,14 @@ SECTIONS
 
   .bss.at_sram0 (NOLOAD) : ALIGN(8)
   {
-    *(.bss.lcd_crop_and_interpolate_buf)  /* LCD crop and intrepolate image processing buffer. */
-    *(.bss.lcd_frame_buf)                 /* LCD frame Buffer. */
-    *(.bss.camera_frame_buf)              /* Camer Frame Buffer */
-    *(.bss.camera_frame_bayer_to_rgb_buf) /* (Optional) Camera Frame Buffer for Bayer to RGB Conversion. */
+    * (.bss.camera_rgb565_frame_buf)       /* Camera RGB565 frame buffer */
   } > SRAM0
+
+  .bss.at_sram1 (NOLOAD) :
+  {
+    * (.bss.video_mem_heap)                /* DAVE2D heap */
+    * (.bss.ei_arena)                      /* Edge Impulse arena */
+  } > SRAM1
 
   .bss (NOLOAD) : ALIGN(8)
   {
@@ -138,7 +177,7 @@ SECTIONS
 
     . = ALIGN(8);
     __bss_end__ = .;
-  } > DTCM
+  } > SRAM0
 
   .nonsecure0_region (NOLOAD) :
   {
@@ -147,7 +186,6 @@ SECTIONS
     * (eth_buf)
     * (usb_dma_buf)
     * (sd_dma_buf)
-    * (.driver.usbd0)
     . = ALIGN(TGU_BLOCK_SIZE);
     __ns_region_0_end = .;
   } > DTCM
@@ -158,7 +196,7 @@ SECTIONS
      __RAM_segment_used_end__ = .;
      . = . + __APP_HEAP_SIZE;
      . = ALIGN(8);
-   } >DTCM
+   } > SRAM0
 
   .heap (NOLOAD) : ALIGN(8)
   {
@@ -167,15 +205,15 @@ SECTIONS
     . = . + __HEAP_SIZE;
     . = ALIGN(8);
     __HeapLimit = .;
-  } > DTCM
+  } > SRAM0
 
-  .stack (ORIGIN(DTCM) + LENGTH(DTCM) - __STACK_SIZE) (NOLOAD) : ALIGN(8)
+  .stack (ORIGIN(SRAM0) + LENGTH(SRAM0) - __STACK_SIZE) (NOLOAD) : ALIGN(8)
   {
     __StackLimit = .;
     . = . + __STACK_SIZE;
     . = ALIGN(8);
     __StackTop = .;
-  } > DTCM
+  } > SRAM0
   PROVIDE(__stack = __StackTop);
 
   .readonly.at_mram : ALIGN(8)

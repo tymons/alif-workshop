@@ -121,11 +121,15 @@ SECTIONS
 
   .bss.at_sram0 (NOLOAD) : ALIGN(8)
   {
-    *(.bss.lcd_crop_and_interpolate_buf)  /* LCD crop and intrepolate image processing buffer. */
-    *(.bss.lcd_frame_buf)                 /* LCD frame Buffer. */
-    *(.bss.camera_frame_buf)              /* Camer Frame Buffer */
-    *(.bss.camera_frame_bayer_to_rgb_buf) /* (Optional) Camera Frame Buffer for Bayer to RGB Conversion. */
+    * (.bss.video_mem_heap)                /* Heap buffer for video memory */
+    * (.bss.camera_rgb565_frame_buf)       /* Camera RGB565 frame buffer */
   } > SRAM0
+
+  .bss.at_sram1 (NOLOAD) :
+  {
+    * (.bss.lcd_frame_buf)                 /* LCD frame buffer. */
+    * (.bss.camera_raw_frame_buf)          /* Camera raw frame buffer */
+  } > SRAM1
 
   .bss (NOLOAD) : ALIGN(8)
   {
@@ -145,7 +149,6 @@ SECTIONS
     * (eth_buf)
     * (usb_dma_buf)
     * (sd_dma_buf)
-    * (.driver.usbd0)
     . = ALIGN(TGU_BLOCK_SIZE);
     __ns_region_0_end = .;
   } > DTCM

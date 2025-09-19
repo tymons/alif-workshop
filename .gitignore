@@ -5,3 +5,6 @@ tmp/
 *.cbuild-run.yml
 *.cbuild.yml
 *.clangd
+
+tools/
+packs/

@@ -2,10 +2,17 @@
 default:
   misc:
     - for-compiler: GCC
+      C-CPP:
+        - -fdata-sections
+        - -fno-function-sections
+        - -flax-vector-conversions
+      CPP:
+        - -std=c++17
+        - -fno-exceptions
+        - -fno-rtti
+        - -fno-unwind-tables
       C:
         - -std=c99
-        - -fdata-sections
-
       Link:
         - --specs=nosys.specs
         - --entry=Reset_Handler
@@ -17,27 +24,3 @@ default:
         # suppress executable write segment warnings (used for ITCM)
       Library:
         - -lm -lc -lgcc
-
-    - for-compiler: IAR
-      C:
-        - -DCLOCKS_PER_SEC=1000
-        - -e
-        - --vectorize
-        - --char-is-unsigned
-        - --dlib_config normal
-
-      Link:
-        - --entry=Reset_Handler
-        - --map linker.map
-
-    - for-compiler: AC6
-      C:
-        - -std=c99
-        - -fdata-sections
-        - -Wno-license-management
-      Link:
-        - --entry=Reset_Handler
-        - --map
-        - --verbose
-        - --info=sizes,totals,unused,summarysizes
-        - --diag_suppress=L6312W,L6314W

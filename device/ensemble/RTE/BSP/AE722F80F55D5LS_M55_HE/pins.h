@@ -60,7 +60,7 @@ const struct pinconf board_pinconf[] = {
     /* Selected: LPCAM_XVCLK_B */
     {PORT_0,
      PIN_3,
-     PINMUX_ALTERNATE_FUNCTION_5,
+     PINMUX_ALTERNATE_FUNCTION_6,
      PADCTRL_DRIVER_DISABLED_BUS_REPEATER | PADCTRL_OUTPUT_DRIVE_STRENGTH_4MA},
 
     /* P0_4 on pin R10. Functions: [0]: GPIO0_4, [1]: OSPI0_D4_A, [2]: UART1_RX_A, [3]: PDM_D0_A,
@@ -661,7 +661,7 @@ const struct pinconf board_pinconf[] = {
     /* Selected: OSPI1_RXDS_C for "ISSI Flash" */
     {PORT_10,
      PIN_7,
-     PINMUX_ALTERNATE_FUNCTION_7,
+     PINMUX_ALTERNATE_FUNCTION_1,
      PADCTRL_READ_ENABLE | PADCTRL_SLEW_RATE_FAST | PADCTRL_OUTPUT_DRIVE_STRENGTH_12MA},
 
     /* P11_0 on pin P2. Functions: [0]: GPIO11_0, [1]: OSPI1_D0_A, [2]: UART7_TX_A, [3]: I2S2_WS_B,

@@ -40,7 +40,7 @@
             "type": "gdbtarget",
             "request": "launch",
             "cwd": "${workspaceFolder}/",
-            "program": "out/ocr/E7-HE/debug/ocr.elf",
+            "program": "out/ocr-tflm/E7-HE/debug/ocr-tflm.elf",
             "gdb": "arm-none-eabi-gdb",
             "preLaunchTask": "CMSIS Load",
             "initCommands": [
@@ -79,7 +79,7 @@
             "type": "gdbtarget",
             "request": "attach",
             "cwd": "${workspaceFolder}/",
-            "program": "out/ocr/E7-HE/debug/ocr.elf",
+            "program": "out/ocr-tflm/E7-HE/debug/ocr-tflm.elf",
             "gdb": "arm-none-eabi-gdb",
             "initCommands": [
                 ""

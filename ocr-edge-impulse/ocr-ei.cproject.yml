@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Open-CMSIS-Pack/devtools/tools/projmgr/2.6.0/tools/projmgr/schemas/cproject.schema.json
+project:
+  define:
+    - USE_NPU: 1
+    - C10_USING_CUSTOM_GENERATED_MACROS
+    - EI_PORTING_OPEN_CMSIS
+    - EI_CLASSIFIER_ALLOCATION_STATIC: 1
+    - EI_DSP_IMAGE_BUFFER_STATIC_SIZE: 65536
+    - EI_TENSOR_ARENA_LOCATION: ".bss.ei_arena"
+    - EI_ETHOS  
+    - EI_CLASSIFIER_ENABLE_PROFILER
+    - EI_CLASSIFIER_TFLITE_ENABLE_OPERATIONS_PROFILER
+    - TF_LITE_STATIC_MEMORY
+    
+
+  groups:
+    - group: App
+      files:
+        - file: main.cpp
+
+    - group: EdgeImpulse
+      files:
+        - file: ./utils/ei_porting.cpp
+
+  output:
+    base-name: $Project$
+    type:
+      - elf
+      - bin
+
+  layers:
+    - layer: ../device/ensemble/alif-ensemble.clayer.yml
+  
+  components:
+    - component: ARM::CMSIS:DSP&Source
+    - component: ARM::CMSIS:NN Lib
+
+    - component: EdgeImpulse::EdgeImpulse:SDK
+    - component: EdgeImpulse:model:licence-plate-ocr@12.0.0
+    

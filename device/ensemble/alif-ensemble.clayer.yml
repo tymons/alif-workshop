@@ -1,6 +1,47 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/Open-CMSIS-Pack/devtools/tools/projmgr/2.6.0/tools/projmgr/schemas/clayer.schema.json
 
 layer:
+  define:
+    - ARM_NPU
+    - ETHOSU55
+    - ETHOSU_ARCH: u55
+    - ETHOS_U_NPU_ID: U55
+    - ETHOS_U_NPU_MEMORY_MODE: Shared_Sram
+    - ETHOS_U_NPU_CONFIG_ID: H128
+    - ETHOSU_LOG_SEVERITY: ETHOSU_LOG_ERROR
+    - NPU_QCONFIG: 1
+    - NPU_REGIONCFG_0: 1
+    - NPU_REGIONCFG_1: 0
+    - NPU_REGIONCFG_2: 1
+
+  processor:
+    trustzone: off
+
+  groups:
+    - group: Board
+      files:
+        - file: ./board/helper_init.c
+        - file: ./board/uart_handler.c
+        - file: ./board/ext/ext_init.c
+        - file: ./board/power_management/power_management.c
+        - file: ./board/npu/npu.c
+        - file: ./board/camera/camera.c
+        - file: ./board/display/disp.c
+        - file: ./board/display/aipl/cpu_cache.c
+        - file: ./board/display/aipl/video_alloc.c
+        - file: ./board/display/image.c
+
+    - group: Trace
+      files:
+        - file: ../../libs/common_app_utils/logging/uart_tracelib.c
+        - file: ../../libs/common_app_utils/logging/retarget.c
+        - file: ../../libs/common_app_utils/fault_handler/fault_handler.c
+
+  add-path:
+    - ./board
+    - ../../libs/common_app_utils/logging
+    - ../../libs/common_app_utils/fault_handler
+
   components:
     - component: ARM::CMSIS:CORE
     - component: AlifSemiconductor::Device:Startup
@@ -12,10 +53,10 @@ layer:
     - component: AlifSemiconductor::Device:SOC Peripherals:MIPI DSI CSI2 DPHY
     - component: AlifSemiconductor::Device:SOC Peripherals:MIPI CSI2
     - component: AlifSemiconductor::Device:SOC Peripherals:MIPI DSI
-    
+
     - component: AlifSemiconductor::CMSIS Driver:USART
     - component: AlifSemiconductor::CMSIS Driver:I2C
-    
+
     - component: Services:Secure Enclave:core&Source
     - component: Services:Secure Enclave:Initialization Helper&Source
 
@@ -35,3 +76,5 @@ layer:
     - component: AlifSemiconductor::Graphics:DAVE2D:Layer2
     - component: AlifSemiconductor::Graphics:DAVE2D:Layer1
     - component: AlifSemiconductor::Graphics:DAVE2D:Layer0Lib
+
+    - component: ARM::Machine Learning:NPU Support:Ethos-U Driver&Generic U55

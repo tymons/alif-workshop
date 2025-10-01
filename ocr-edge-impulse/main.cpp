@@ -28,7 +28,6 @@
 #include "aipl_dave2d.h"
 #include "dave_driver.h"
 #include "utils/ei_porting.hpp"
-// Adjusted path after moving folder one level up
 #include "../dave2d_primitives/d2p.hpp"
 
 #include "image.hpp"
@@ -152,3 +151,4 @@ int main(void)
         aipl_dave2d_render();
     }
 }
+

@@ -25,7 +25,11 @@
 #include "camera/camera.h"
 #include "display/image.h"
 #include "display/disp.h"
+#include "aipl_dave2d.h"
+#include "dave_driver.h"
 #include "utils/ei_porting.hpp"
+// Adjusted path after moving folder one level up
+#include "../dave2d_primitives/d2p.hpp"
 
 #include "image.hpp"
 
@@ -99,6 +103,8 @@ int main(void)
     {
         // Initialize D/AVE2D for new frame
         aipl_dave2d_prepare();
+        // Release fast-text textures from previous frame
+        d2_text_fast_frame_begin();
 
         ret = camera_capture();
         if (!ret) {
@@ -107,6 +113,13 @@ int main(void)
             const uint32_t crop_dim = cam->width > cam->height ? cam->height : cam->width;
             const uint32_t crop_border = (cam->width - crop_dim) / 2;
             const uint32_t crop_header = (cam->height - crop_dim) / 2;
+
+            // Draw cam view on display
+            Image croped{crop_dim, crop_dim, crop_dim, cam->format};
+            aipl_crop_img(cam.get(), croped.get(), crop_border, crop_header, cam->width - crop_border, cam->height - crop_header);
+            aipl_image_draw(0, 0, croped.get());
+
+            d2_draw_text_fast(4, 4, "ocr-edge-impulse", D2_COLOR_RED, 2);
 
             // Process with edge impulse
             features_signal.total_length = CUTOUT_COLS * CUTOUT_ROWS;
@@ -124,15 +137,17 @@ int main(void)
                         continue;
                     }
                     printf("  %s (%f) [ x: %u, y: %u, width: %u, height:%u ]\r\n", bb.label, bb.value, bb.x, bb.y, bb.width, bb.height);
+
+                    float scale = (float)480 / (float)CUTOUT_COLS;
+                    d2_draw_square_frame((int)(bb.x * scale), (int)(bb.y * scale), (int)(bb.width * scale), (int)(bb.height * scale), D2_COLOR_YELLOW, 2);
+                    d2_draw_text_fast((int)((bb.x) * scale), (int)((bb.y + bb.height ) * scale) , bb.label, D2_COLOR_CYAN, 2);
+                    
+
                 }
             } else {
                 printf("Error at running classifer: %d", res);
             }
 
-            // Draw on display
-            Image croped{crop_dim, crop_dim, crop_dim, cam->format};
-            aipl_crop_img(cam.get(), croped.get(), crop_border, crop_header, cam->width - crop_border, cam->height - crop_header);
-            aipl_image_draw(0, 0, croped.get());
         }
         aipl_dave2d_render();
     }

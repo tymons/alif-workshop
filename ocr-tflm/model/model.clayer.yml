@@ -14,7 +14,7 @@ layer:
   groups:
     - group: Model
       files:
-        - file: model_float.c 
+        - file: model_float.c
         - file: model_int8_vela.c
         - file: model_int8.c
 

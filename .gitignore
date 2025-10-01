@@ -8,3 +8,5 @@ tmp/
 
 tools/
 packs/
+
+*.ipynb_checkpoints/

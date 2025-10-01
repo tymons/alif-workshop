@@ -165,7 +165,7 @@ SECTIONS
   .bss.at_sram1 (NOLOAD) :
   {
     * (.bss.video_mem_heap)                /* DAVE2D heap */
-    * (.bss.ei_arena)                      /* Edge Impulse arena */
+    * (.bss.nn_arena)                      /* nn arena */
   } > SRAM1
 
   .bss (NOLOAD) : ALIGN(8)

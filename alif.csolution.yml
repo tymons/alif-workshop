@@ -37,5 +37,5 @@ solution:
     - _UNICODE
 
   projects:
-    - project: ./ocr-edge-impulse/ocr-ei.cproject.yml
-    - project: ./ocr-tflm/ocr-tflm.cproject.yml
+    - project: ./app-ocr-edge-impulse/ocr-ei.cproject.yml
+    - project: ./app-regression-tflm/ocr-tflm.cproject.yml

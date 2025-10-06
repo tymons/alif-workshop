@@ -17,9 +17,10 @@ project:
     - group: App
       files:
         - file: main.cpp
+  
     - group: Dave2DPrimitives
       files:
-        - file: ../dave2d_primitives/d2p.cpp
+        - file: ./utils/d2p.cpp
 
     - group: EdgeImpulse
       files:
@@ -41,17 +42,9 @@ project:
     - pack: EdgeImpulse::EI-SDK@1.74.17
     - pack: EdgeImpulse::licence-plate-ocr@12.0.0
 
-    # - pack: LVGL::lvgl@9.1.0
-    # - pack: AlifSemiconductor::LVGL_DAVE2D@1.0.2
-
   components:
     - component: ARM::CMSIS:DSP&Source
     - component: ARM::CMSIS:NN Lib
 
     - component: EdgeImpulse::EdgeImpulse:SDK
     - component: EdgeImpulse:model:licence-plate-ocr@12.0.0
-    
-    # LVGL display + Alif Dave2D backend
-    # - component: LVGL::LVGL&LVGL9:Essential
-    # - component: AlifSemiconductor::Graphics:Acceleration:GPU AlifSemi-Dave2D
-    

@@ -28,7 +28,7 @@
 #include "aipl_dave2d.h"
 #include "dave_driver.h"
 #include "utils/ei_porting.hpp"
-#include "../dave2d_primitives/d2p.hpp"
+#include "utils/d2p.hpp"
 
 #include "image.hpp"
 

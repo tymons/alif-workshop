@@ -27,26 +27,41 @@
 
 #include "tensorflow/lite/micro/cortex_m_generic/debug_log_callback.h"
 
-extern "C" const unsigned char model_int8_vela_tflite[];
-extern "C" const unsigned char model_int8_tflite[];
-extern "C" const unsigned char model_float_tflite[];
+#include "model/utils.hpp"
 
+// extern "C" const unsigned char model_int8_vela_tflite[];
+// extern "C" const unsigned char model_int8_tflite[];
+// extern "C" const unsigned char model_float_tflite[];
+extern "C" const unsigned char OCREdgeModel_20251119133941_vela_tflite[];
+extern "C" const int8_t sample_data_input[];
+extern "C" const float sample_data_output[];
 
 namespace
 {
-    constexpr size_t kTensorArenaSize = 3000; // adjust after measuring
+    constexpr size_t kTensorArenaSize = 200000; // adjust after measuring
     static uint8_t g_tensor_arena[kTensorArenaSize] __attribute__((section(".bss.nn_arena"), aligned(16)));
 }
 
-
 namespace app
 {
-    using DummyOpsResolver = tflite::MicroMutableOpResolver<2>;
+    using DummyOpsResolver = tflite::MicroMutableOpResolver<14>;
 
     TfLiteStatus RegisterOps(DummyOpsResolver &op_resolver)
     {
         op_resolver.AddEthosU();
         op_resolver.AddFullyConnected();
+        op_resolver.AddSlice();
+        op_resolver.AddLogistic();
+        op_resolver.AddAdd();
+        op_resolver.AddMul();
+        op_resolver.AddTanh();
+        op_resolver.AddSum();
+        op_resolver.AddSub();
+        op_resolver.AddLog();
+        op_resolver.AddExp();
+        op_resolver.AddReduceMax();
+        op_resolver.AddDequantize();
+        op_resolver.AddQuantize();
 
         return kTfLiteOk;
     }
@@ -58,16 +73,11 @@ TfLiteStatus ProfileMemoryAndLatency()
     app::DummyOpsResolver op_resolver;
     TF_LITE_ENSURE_STATUS(app::RegisterOps(op_resolver));
 
-    // Arena size just a round number. The exact arena usage can be determined
-    // using the RecordingMicroInterpreter.
-    constexpr int kTensorArenaSize = 3000;
-    uint8_t tensor_arena[kTensorArenaSize];
-    constexpr int kNumResourceVariables = 24;
+    tflite::RecordingMicroAllocator *allocator(tflite::RecordingMicroAllocator::Create(g_tensor_arena, kTensorArenaSize));
 
-    tflite::RecordingMicroAllocator *allocator(tflite::RecordingMicroAllocator::Create(tensor_arena, kTensorArenaSize));
     tflite::RecordingMicroInterpreter interpreter(
-        tflite::GetModel(&model_float_tflite[0]), op_resolver, allocator,
-        tflite::MicroResourceVariables::Create(allocator, kNumResourceVariables),
+        tflite::GetModel(&OCREdgeModel_20251119133941_vela_tflite[0]), op_resolver, allocator,
+        tflite::MicroResourceVariables::Create(allocator, 24),
         &profiler);
 
     TF_LITE_ENSURE_STATUS(interpreter.AllocateTensors());
@@ -75,92 +85,11 @@ TfLiteStatus ProfileMemoryAndLatency()
     interpreter.input(0)->data.f[0] = 1.f;
     TF_LITE_ENSURE_STATUS(interpreter.Invoke());
 
-    MicroPrintf(""); // Print an empty new line
+    printf("\r\n"); // Print an empty new line
     profiler.LogTicksPerTagCsv();
 
-    MicroPrintf(""); // Print an empty new line
+    printf("\r\n"); // Print an empty new line
     interpreter.GetMicroAllocator().PrintAllocations();
-    return kTfLiteOk;
-}
-
-TfLiteStatus LoadFloatModelAndPerformInference()
-{
-    const tflite::Model *model = tflite::GetModel(model_float_tflite);
-    TFLITE_CHECK_EQ(model->version(), TFLITE_SCHEMA_VERSION);
-
-    app::DummyOpsResolver op_resolver;
-    TF_LITE_ENSURE_STATUS(app::RegisterOps(op_resolver));
-
-    tflite::MicroInterpreter interpreter(model, op_resolver, g_tensor_arena, kTensorArenaSize);
-    TF_LITE_ENSURE_STATUS(interpreter.AllocateTensors());
-
-    // Check if the predicted output is within a small range of the
-    // expected output
-    constexpr int kNumTestValues = 4;
-    float golden_inputs[kNumTestValues] = {0.f, 1.f, 3.f, 5.f};
-
-    for (int i = 0; i < kNumTestValues; ++i)
-    {
-        interpreter.input(0)->data.f[0] = golden_inputs[i];
-        
-        uint32_t timer_start = read_timer_us();
-        TF_LITE_ENSURE_STATUS(interpreter.Invoke());
-        uint32_t timer_end = read_timer_us();
-
-        float y_pred = interpreter.output(0)->data.f[0];
-        printf("Input [%.3f] = %.3f / Delta %.3f / %lu [us]\n\r", sin(golden_inputs[i]), y_pred, abs(sin(golden_inputs[i]) - y_pred), timer_end - timer_start);
-    }
-
-    return kTfLiteOk;
-}
-
-TfLiteStatus LoadQuantModelAndPerformInference()
-{
-    // Map the model into a usable data structure. This doesn't involve any
-    // copying or parsing, it's a very lightweight operation.
-    const tflite::Model *model = tflite::GetModel(model_int8_tflite);
-    TFLITE_CHECK_EQ(model->version(), TFLITE_SCHEMA_VERSION);
-
-    app::DummyOpsResolver op_resolver;
-    TF_LITE_ENSURE_STATUS(app::RegisterOps(op_resolver));
-
-    // Arena size just a round number. The exact arena usage can be determined
-    // using the RecordingMicroInterpreter.
-    tflite::MicroInterpreter interpreter(model, op_resolver, g_tensor_arena, kTensorArenaSize);
-
-    TF_LITE_ENSURE_STATUS(interpreter.AllocateTensors());
-
-    TfLiteTensor *input = interpreter.input(0);
-    TFLITE_CHECK_NE(input, nullptr);
-
-    TfLiteTensor *output = interpreter.output(0);
-    TFLITE_CHECK_NE(output, nullptr);
-
-    float output_scale = output->params.scale;
-    int output_zero_point = output->params.zero_point;
-
-    // Check if the predicted output is within a small range of the
-    // expected output
-
-    constexpr int kNumTestValues = 4;
-    float golden_inputs_float[kNumTestValues] = {0.77, 1.57, 2.3, 3.14};
-
-    // The int8 values are calculated using the following formula
-    // (golden_inputs_float[i] / input->params.scale + input->params.zero_point)
-    int8_t golden_inputs_int8[kNumTestValues] = {-96, -63, -34, 0};
-
-    for (int i = 0; i < kNumTestValues; ++i)
-    {
-        input->data.int8[0] = golden_inputs_int8[i];
-        
-        uint32_t timer_start = read_timer_us();
-        TF_LITE_ENSURE_STATUS(interpreter.Invoke());
-        uint32_t timer_end = read_timer_us();
-
-        float y_pred = (output->data.int8[0] - output_zero_point) * output_scale;
-        printf("Input [%.3f] = %.3f / Delta %.3f / %lu [us]\n\r", sin(golden_inputs_float[i]), y_pred, abs(sin(golden_inputs_float[i]) - y_pred), timer_end - timer_start);
-    }
-
     return kTfLiteOk;
 }
 
@@ -168,7 +97,7 @@ TfLiteStatus LoadVelaModelAndPerformInference()
 {
     // Map the model into a usable data structure. This doesn't involve any
     // copying or parsing, it's a very lightweight operation.
-    const tflite::Model *model = tflite::GetModel(model_int8_vela_tflite);
+    const tflite::Model *model = tflite::GetModel(OCREdgeModel_20251119133941_vela_tflite);
     TFLITE_CHECK_EQ(model->version(), TFLITE_SCHEMA_VERSION);
 
     app::DummyOpsResolver op_resolver;
@@ -183,33 +112,57 @@ TfLiteStatus LoadVelaModelAndPerformInference()
     TfLiteTensor *input = interpreter.input(0);
     TFLITE_CHECK_NE(input, nullptr);
 
+    // Print input tensor information
+    printf("Input tensor info:\r\n");
+    printf("  Type: %d (kTfLiteFloat32=%d, kTfLiteInt8=%d)\r\n", input->type, kTfLiteFloat32, kTfLiteInt8);
+
+    printf("  Dimensions: %d\r\n", input->dims->size);
+    for (int i = 0; i < input->dims->size; i++) {
+        printf("    Dim[%d]: %d\r\n", i, input->dims->data[i]);
+    }
+
+    int total_elements = input->bytes / sizeof(int8_t);
+    printf("  Total elements: %d\r\n", total_elements);
+    printf("  Quantization - scale: %f, zero_point: %d\r\n", input->params.scale, input->params.zero_point);
+
+    int8_t *in = input->data.int8;
+    total_elements = input->bytes;
+    printf("Filling %d int8 elements with dummy data...\r\n", total_elements);
+    for (int i = 0; i < total_elements; i++) {
+        in[i] = sample_data_input[i];
+    }
+    
+    // Perform inference
+    printf("Running inference...\r\n");
+    uint32_t timer_start = read_timer_us();
+    TF_LITE_ENSURE_STATUS(interpreter.Invoke());
+    uint32_t timer_end = read_timer_us();
+    printf("Inference completed! Time: %lu [us]\r\n", timer_end - timer_start);
+
+    // Get output tensor and print its information
     TfLiteTensor *output = interpreter.output(0);
     TFLITE_CHECK_NE(output, nullptr);
 
-    float output_scale = output->params.scale;
-    int output_zero_point = output->params.zero_point;
-
-    // Check if the predicted output is within a small range of the
-    // expected output
-
-    constexpr int kNumTestValues = 4;
-    float golden_inputs_float[kNumTestValues] = {0.77, 1.57, 2.3, 3.14};
-
-    // The int8 values are calculated using the following formula
-    // (golden_inputs_float[i] / input->params.scale + input->params.zero_point)
-    int8_t golden_inputs_int8[kNumTestValues] = {-96, -63, -34, 0};
-
-    for (int i = 0; i < kNumTestValues; ++i)
-    {
-        input->data.int8[0] = golden_inputs_int8[i];
-        
-        uint32_t timer_start = read_timer_us();
-        TF_LITE_ENSURE_STATUS(interpreter.Invoke());
-        uint32_t timer_end = read_timer_us();
-
-        float y_pred = (output->data.int8[0] - output_zero_point) * output_scale;
-        printf("Input [%.3f] = %.3f / Delta %.3f / %lu [us]\n\r", sin(golden_inputs_float[i]), y_pred, abs(sin(golden_inputs_float[i]) - y_pred), timer_end - timer_start);
+    printf("\r\n");
+    printf("Output tensor info:\r\n");
+    printf("  Type: %d (kTfLiteFloat32=%d, kTfLiteInt8=%d)\r\n", output->type, kTfLiteFloat32, kTfLiteInt8);
+    printf("  Dimensions: %d\r\n", output->dims->size);
+    for (int i = 0; i < output->dims->size; i++) {
+        printf("    Dim[%d]: %d\r\n", i, output->dims->data[i]);
     }
+
+    int output_elements = output->bytes / sizeof(float);
+    float *out = output->data.f;
+    size_t output_size = (output->bytes / sizeof(float));
+    size_t num_to_print = output_size < 10 ? output_size : 10;
+
+    printf("First %d output values (float):\r\n", num_to_print);
+    for (int i = 0; i < num_to_print; i++) {
+        printf("  output[%d]: %f vs %f\r\n", i, out[i], sample_data_output[i]);
+    }
+
+    std::string output_string = utils::postprocess_output(out, output_size);
+    printf("Output string: %s\r\n", output_string.c_str());
 
     return kTfLiteOk;
 }
@@ -235,21 +188,13 @@ int main(void)
 
     tflite::InitializeTarget();
 
-    printf("(INFO) Profile Memory and Latency\r\n");
-    TF_LITE_ENSURE_STATUS(ProfileMemoryAndLatency());
-
-    printf("(INFO) Load Float Model and Perform Inference\r\n");
-    TF_LITE_ENSURE_STATUS(LoadFloatModelAndPerformInference());
-
-    printf("(INFO) Load Quantized Model and Perform Inference\r\n");
-    TF_LITE_ENSURE_STATUS(LoadQuantModelAndPerformInference());
-
     printf("(INFO) Load Vela Model and Perform Inference\r\n");
     TF_LITE_ENSURE_STATUS(LoadVelaModelAndPerformInference());
 
     printf("~~~ALL TESTS PASSED!~~~\n\r");
 
-    while(1) {
+    while (1)
+    {
         __NOP();
     }
 

@@ -14,9 +14,15 @@ layer:
   groups:
     - group: Model
       files:
-        - file: model_float.c
-        - file: model_int8_vela.c
-        - file: model_int8.c
+        # - file: model_float.c
+        # - file: model_int8_vela.c
+        # - file: model_int8.c
+        - file: OCREdgeModel-20251119133941_vela.c
+    - group: Data
+      files:
+        - file: test_data/input-tensor-batch_0-0.c
+        - file: test_data/output-tensor-batch_0-0.c
+        - file: utils.cc
 
   components:
     - component: tensorflow::Data Exchange:Serialization:flatbuffers

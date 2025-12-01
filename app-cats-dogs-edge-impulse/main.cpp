@@ -14,7 +14,9 @@
 #include <time.h>
 
 #include "aipl_color_conversion.h"
+#include "aipl_color_correction.h"
 #include "aipl_image.h"
+#include "aipl_lut_transform.h"
 #include "aipl_crop.h"
 #include "aipl_resize.h"
 
@@ -97,6 +99,9 @@ int main(void)
     signal_t features_signal;    
     ei_impulse_result_t result = {0};
 
+    Image croped{560, 560, 560, AIPL_COLOR_RGB565};
+    aipl_error_t aipl_ret = AIPL_ERR_OK;
+
     int32_t ret;
     while (1)
     {
@@ -109,46 +114,37 @@ int main(void)
         if (!ret) {
             // Post-process camera frame (returned by value)
             Image cam = Image::wrapNonOwning(camera_post_capture_process());
+
+            aipl_color_correction_rgb_img(cam.get(), cam.get(), camera_get_color_correction_matrix());
+            aipl_lut_transform_rgb_img(cam.get(), cam.get(), camera_get_gamma_lut());
+            
             const uint32_t crop_dim = cam->width > cam->height ? cam->height : cam->width;
             const uint32_t crop_border = (cam->width - crop_dim) / 2;
             const uint32_t crop_header = (cam->height - crop_dim) / 2;
 
             // Draw cam view on display
-            Image croped{crop_dim, crop_dim, crop_dim, cam->format};
             aipl_crop_img(cam.get(), croped.get(), crop_border, crop_header, cam->width - crop_border, cam->height - crop_header);
             aipl_image_draw(0, 0, croped.get());
 
-            d2_draw_text_fast(4, 4, "ocr-edge-impulse", D2_COLOR_RED, 2);
+            d2_draw_text_fast(4, 4, "cats-dogs-edge-impulse", D2_COLOR_RED, 2);
 
             // Process with edge impulse
             features_signal.total_length = CUTOUT_COLS * CUTOUT_ROWS;
             features_signal.get_data = &cutout_get_data;
             
-            EI_IMPULSE_ERROR res = run_classifier(&features_signal, &result, false);
+            EI_IMPULSE_ERROR res = run_classifier(&features_signal, &result, true);
 
             if (res == 0) {
                 printf("Predictions (DSP: %ld us., Classification: %ld us.: \r\n", (int32_t)result.timing.dsp_us, (int32_t)result.timing.classification_us);
-                printf("Object detection bounding boxes:\r\n");
-
-                for (uint32_t i = 0; i < result.bounding_boxes_count; i++) {
-                    ei_impulse_result_bounding_box_t bb = result.bounding_boxes[i];
-                    if (bb.value == 0) {
-                        continue;
-                    }
-                    printf("  %s (%f) [ x: %u, y: %u, width: %u, height:%u ]\r\n", bb.label, bb.value, bb.x, bb.y, bb.width, bb.height);
-
-                    float scale = (float)480 / (float)CUTOUT_COLS;
-                    d2_draw_square_frame((int)(bb.x * scale), (int)(bb.y * scale), (int)(bb.width * scale), (int)(bb.height * scale), D2_COLOR_YELLOW, 2);
-                    d2_draw_text_fast((int)((bb.x) * scale), (int)((bb.y + bb.height ) * scale) , bb.label, D2_COLOR_CYAN, 2);
-                    
-
+                for (size_t ix = 0; ix < EI_CLASSIFIER_LABEL_COUNT; ix++) {
+                    printf("  %s: %.5f\r\n", result.classification[ix].label, result.classification[ix].value);
                 }
             } else {
                 printf("Error at running classifer: %d", res);
             }
-
         }
         aipl_dave2d_render();
+        ei_sleep(100);
     }
 }
 

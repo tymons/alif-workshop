@@ -10,7 +10,7 @@ During the workshop, participants will connect to the `Alif Ensemble AI/ML AppKi
 
 ## Prerequisits
 
-For this workshop, there will be needed: `Alif Ensemble AI/ML AppKit`, a free account on [`Edge Impuls` site](https://studio.edgeimpulse.com/signup) (you just need to fill the sign-up form and later activate the account in your mailbox), `Edge Impulse Linux CLI`, and `Alif Security Toolkit`. The process of installing the last two components is explained below (it assumes that `Python 3` is already installed).
+For this workshop, there will be needed: `Alif Ensemble AI/ML AppKit`, a free account on [Edge Impulse site](https://studio.edgeimpulse.com/signup) (you just need to fill the sign-up form and later activate the account in your mailbox), `Edge Impulse Linux CLI`, and `Alif Security Toolkit`. The process of installing the last two components is explained below (it assumes that `Python 3` is already installed).
 
 ### Edge Impulse Linux CLI
 
@@ -117,6 +117,7 @@ chmod +x flash.sh
 ./flash.sh HE
 
 ```
+This will flash your device with EdgeImpulse firmware responsible for communication with EI daemon.
 
 Now the device is ready to be connected to the Edge Impulse site and be used in projects.
 

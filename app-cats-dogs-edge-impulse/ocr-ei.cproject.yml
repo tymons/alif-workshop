@@ -8,8 +8,6 @@ project:
     - EI_DSP_IMAGE_BUFFER_STATIC_SIZE: 65536
     - EI_TENSOR_ARENA_LOCATION: ".bss.nn_arena"
     - EI_ETHOS  
-    - EI_CLASSIFIER_ENABLE_PROFILER
-    - EI_CLASSIFIER_TFLITE_ENABLE_OPERATIONS_PROFILER
     - TF_LITE_STATIC_MEMORY
     
 
@@ -34,11 +32,12 @@ project:
 
   layers:
     - layer: ../device/ensemble/alif-ensemble.clayer.yml
-    - layer: ./<name_of_your_clayer_file>
+    # - layer: ./edgeimpulse.clayer.yml
   
   packs:
     - pack: ARM::CMSIS-NN@4.0.0
     - pack: ARM::CMSIS-DSP@1.15.0
+
 
   components:
     - component: ARM::CMSIS:DSP&Source

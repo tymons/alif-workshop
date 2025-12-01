@@ -27,9 +27,20 @@
 
 #include "tensorflow/lite/micro/cortex_m_generic/debug_log_callback.h"
 
-extern "C" const unsigned char naive_tflite_20251125114053_tflite[];
-// extern "C" const int8_t sample_data_input[];
-extern "C" const float input_data_Cat[];
+// extern "C" const unsigned char naive_tflite_int8_20251125123142_tflite[];
+// extern "C" const unsigned char naive_tflite_int8_pruned_tflite[];
+// extern "C" const unsigned char naive_tflite_int8_tflite[];
+// extern "C" const unsigned char naive_tflite_tflite[];
+
+// extern "C" const unsigned char naive_tflite_int8_vela_tflite[];
+// extern "C" const unsigned char naive_tflite_int8_pruned_vela_tflite[];
+
+extern "C" const unsigned char optimised_tflite_int8_vela_tflite[];
+
+extern "C" const int8_t input_data_int8_Cat[];
+// extern "C" const float input_data_Cat[];
+
+const unsigned char* model_ptr = &optimised_tflite_int8_vela_tflite[0];
 
 namespace
 {
@@ -39,7 +50,7 @@ namespace
 
 namespace app
 {
-    using DummyOpsResolver = tflite::MicroMutableOpResolver<10>;
+    using DummyOpsResolver = tflite::MicroMutableOpResolver<12>;
 
     TfLiteStatus RegisterOps(DummyOpsResolver &op_resolver)
     {
@@ -53,6 +64,8 @@ namespace app
         op_resolver.AddSoftmax();
         op_resolver.AddReshape();
         op_resolver.AddTranspose();
+        op_resolver.AddQuantize();
+        op_resolver.AddDequantize();
 
         return kTfLiteOk;
     }
@@ -67,7 +80,7 @@ TfLiteStatus ProfileMemoryAndLatency()
     tflite::RecordingMicroAllocator *allocator(tflite::RecordingMicroAllocator::Create(g_tensor_arena, kTensorArenaSize));
 
     tflite::RecordingMicroInterpreter interpreter(
-        tflite::GetModel(&naive_tflite_20251125114053_tflite[0]), op_resolver, allocator,
+        tflite::GetModel(model_ptr), op_resolver, allocator,
         tflite::MicroResourceVariables::Create(allocator, 24),
         &profiler);
 
@@ -89,7 +102,7 @@ TfLiteStatus LoadVelaModelAndPerformInference()
 {
     // Map the model into a usable data structure. This doesn't involve any
     // copying or parsing, it's a very lightweight operation.
-    const tflite::Model *model = tflite::GetModel(naive_tflite_20251125114053_tflite);
+    const tflite::Model *model = tflite::GetModel(model_ptr);
     TFLITE_CHECK_EQ(model->version(), TFLITE_SCHEMA_VERSION);
 
     app::DummyOpsResolver op_resolver;
@@ -118,10 +131,9 @@ TfLiteStatus LoadVelaModelAndPerformInference()
     printf("  Quantization - scale: %f, zero_point: %d\r\n", input->params.scale, input->params.zero_point);
 
     int8_t *in = input->data.int8;
-    total_elements = input->bytes;
     printf("Filling %d int8 elements with dummy data...\r\n", total_elements);
     for (int i = 0; i < total_elements; i++) {
-        in[i] = input_data_Cat[i];
+        in[i] = input_data_int8_Cat[i];
     }
     
     // Perform inference
@@ -135,10 +147,16 @@ TfLiteStatus LoadVelaModelAndPerformInference()
     TfLiteTensor *output = interpreter.output(0);
     TFLITE_CHECK_NE(output, nullptr);
 
-    int output_elements = output->bytes / sizeof(float);
-    float *out = output->data.f;
+    // int output_elements = output->bytes / sizeof(float);
+    // float *out = output->data.f;
+    // for (int i = 0; i < 2; i++) {
+    //     printf("(float) Output[%d]: %f\r\n", i, out[i]);
+    // }
+
+    int output_elements = output->bytes / sizeof(int8_t);
+    int8_t *out_int = output->data.int8;
     for (int i = 0; i < 2; i++) {
-        printf("Output[%d]: %f\r\n", i, out[i]);
+        printf("(int8) Output[%d]: %d\r\n", i, out_int[i]);
     }
 
     return kTfLiteOk;
@@ -165,7 +183,10 @@ int main(void)
 
     tflite::InitializeTarget();
 
-    printf("(INFO) Load Vela Model and Perform Inference\r\n");
+    printf("(INFO) Load Model and Profile Memory\r\n");
+    TF_LITE_ENSURE_STATUS(ProfileMemoryAndLatency());
+
+    printf("(INFO) Load Model and Perform Inference\r\n");
     TF_LITE_ENSURE_STATUS(LoadVelaModelAndPerformInference());
 
     printf("~~~ALL TESTS PASSED!~~~\n\r");

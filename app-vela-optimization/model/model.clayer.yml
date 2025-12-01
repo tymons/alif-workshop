@@ -14,10 +14,16 @@ layer:
   groups:
     - group: Model
       files:
-        - file: naive_tflite-20251125114053.c
+        - file: naive_tflite.c
+        - file: naive_tflite_int8.c
+        - file: naive_tflite_int8_pruned.c
+        - file: naive_tflite_int8_vela.c
+        - file: naive_tflite_int8_pruned_vela.c
+        - file: optimised_tflite_int8_vela.c
     - group: Data
       files:
         - file: test_data/input_data.c
+        - file: test_data/input_data_int8.c
 
   components:
     - component: tensorflow::Data Exchange:Serialization:flatbuffers

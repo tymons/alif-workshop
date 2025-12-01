@@ -14,5 +14,6 @@
     "cortex-debug.variableUseNaturalFormat": false,
     "debug.hideSlowPreLaunchWarning": true,
 
-    "alif.setools.root" : "./tools/setools/app-release-exec-linux/",
+    "alif.setools.root": "/path/to/your/app-release-exec-linux/",
+    "debug.showInStatusBar": "never",
 }

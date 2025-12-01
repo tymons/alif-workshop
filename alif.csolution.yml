@@ -39,3 +39,4 @@ solution:
   projects:
     - project: ./app-cats-dogs-edge-impulse/ocr-ei.cproject.yml
     - project: ./app-regression-tflm/ocr-tflm.cproject.yml
+    - project: ./app-vela-optimization/vela-optimization.cproject.yml

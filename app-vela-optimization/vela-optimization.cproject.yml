@@ -1,0 +1,27 @@
+project:
+  define:
+    - USE_NPU: 1
+    
+  groups:
+    - group: App
+      files:
+        - file: main.cpp
+        - file: porting.cpp
+
+  output:
+    base-name: $Project$
+    type:
+      - elf
+      - bin
+
+  packs:
+    - pack: ARM::CMSIS-DSP@1.16.0
+    - pack: ARM::CMSIS-NN@7.0.0
+    
+  components:
+    - component: ARM::CMSIS:DSP&Source
+    - component: ARM::CMSIS:NN Lib
+
+  layers:
+    - layer: ../device/ensemble/alif-ensemble.clayer.yml
+    - layer: ./model/model.clayer.yml
